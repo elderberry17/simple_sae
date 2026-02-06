@@ -1,0 +1,52 @@
+run_dir: "runs/pythia-1.4b"
+seed: 42
+
+device: "auto"   # "auto" | "cpu" | "mps"
+llm_dtype: "float16"   # "float16" | "float32"
+sae_dtype: "float32"
+
+# ===== Model =====
+model_name: "EleutherAI/pythia-1.4b"
+layer_idx: 4                 # which hidden_state layer to train SAE on
+use_attention_mask: true
+
+# ===== Data =====
+dataset_name: "wikitext"
+dataset_config: "wikitext-2-raw-v1"
+dataset_split: "train"
+streaming: false
+
+text_column: "text"
+ctx_len: 128
+batch_size: 8
+num_workers: 0
+
+# Training token budget:
+# steps * batch_size * ctx_len tokens processed (roughly)
+train_steps: 800
+log_every: 25
+save_every: 200
+grad_accum_steps: 1
+
+# ===== SAE =====
+d_sae_multiplier: 4      # d_sae = multiplier * d_model
+activation_fn: "relu"    # relu | gelu
+sparsity:
+  mode: "l1"             # l1 | topk
+  l1_lambda: 1.0e-3
+  topk: 32               # used only for mode=topk
+
+decoder:
+  unit_norm: true
+
+optim:
+  lr: 3.0e-4
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+
+# ===== Interpretation =====
+interpret:
+  max_batches: 200
+  features_to_track: 64
+  topk_per_feature: 8
+  window_tokens: 24
