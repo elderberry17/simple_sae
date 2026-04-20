@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Tuple, Optional
+from typing import Tuple
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
 
-def _act(name: str):
+def map_activation_fn(name: str):
     name = name.lower()
     if name == "relu":
         return F.relu
@@ -25,7 +25,7 @@ class SAEMetrics:
 
 class SparseAutoencoder(nn.Module):
     """
-    SAE: x -> h -> x_hat
+    SAE: x -> h_sparse -> x_hat
     x: [N, d_in]
     """
     def __init__(
@@ -41,7 +41,7 @@ class SparseAutoencoder(nn.Module):
         self.d_in = d_in
         self.d_sae = d_sae
         self.activation_fn_name = activation_fn
-        self.act = _act(activation_fn)
+        self.act = map_activation_fn(activation_fn)
         self.unit_norm_decoder = unit_norm_decoder
         self.sparsity_mode = sparsity_mode.lower()
         self.topk = int(topk)

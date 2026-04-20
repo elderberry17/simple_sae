@@ -23,7 +23,6 @@ class DecoderConfig:
 class OptimConfig:
     lr: float = 3e-4
     weight_decay: float = 0.0
-    max_grad_norm: float = 1.0
 
 
 @dataclass
@@ -39,7 +38,7 @@ class Config:
     run_dir: str = "runs/latest"
     seed: int = 42
 
-    device: str = "auto"  # "auto" | "cpu" | "mps"
+    device: str = "auto"
     llm_dtype: str = "float16"
     sae_dtype: str = "float32"
 
@@ -62,8 +61,9 @@ class Config:
     save_every: int = 200
     grad_accum_steps: int = 1
 
-    d_sae_multiplier: int = 4
-    activation_fn: str = "relu"  # "relu" | "gelu"
+    # antropic article
+    d_sae_multiplier: int = 16
+    activation_fn: str = "relu"
 
     sparsity: SparsityConfig = field(default_factory=SparsityConfig)
     decoder: DecoderConfig = field(default_factory=DecoderConfig)
@@ -71,58 +71,11 @@ class Config:
     interpret: InterpretConfig = field(default_factory=InterpretConfig)
 
 
-def _deep_update(d: Dict[str, Any], u: Dict[str, Any]) -> Dict[str, Any]:
-    for k, v in u.items():
-        if isinstance(v, dict) and isinstance(d.get(k), dict):
-            d[k] = _deep_update(d[k], v)
-        else:
-            d[k] = v
-    return d
-
-
 def load_config(path: str) -> Config:
-    with open(path, "r", encoding="utf-8") as f:
-        raw = yaml.safe_load(f) or {}
+    config = Config()
 
-    base = Config().__dict__.copy()
-    base["sparsity"] = Config().sparsity.__dict__.copy()
-    base["decoder"] = Config().decoder.__dict__.copy()
-    base["optim"] = Config().optim.__dict__.copy()
-    base["interpret"] = Config().interpret.__dict__.copy()
+    os.makedirs(config.run_dir, exist_ok=True)
+    with open(os.path.join(config.run_dir, "config_resolved.yaml"), "w", encoding="utf-8") as f:
+        yaml.safe_dump(config, f, sort_keys=False)
 
-    merged = _deep_update(base, raw)
-
-    cfg = Config(
-        run_dir=merged["run_dir"],
-        seed=int(merged["seed"]),
-        device=merged["device"],
-        llm_dtype=merged["llm_dtype"],
-        sae_dtype=merged["sae_dtype"],
-        model_name=merged["model_name"],
-        layer_idx=int(merged["layer_idx"]),
-        use_attention_mask=bool(merged["use_attention_mask"]),
-        dataset_name=merged["dataset_name"],
-        dataset_config=merged.get("dataset_config", ""),
-        dataset_split=merged["dataset_split"],
-        streaming=bool(merged["streaming"]),
-        text_column=merged["text_column"],
-        ctx_len=int(merged["ctx_len"]),
-        batch_size=int(merged["batch_size"]),
-        num_workers=int(merged["num_workers"]),
-        train_steps=int(merged["train_steps"]),
-        log_every=int(merged["log_every"]),
-        save_every=int(merged["save_every"]),
-        grad_accum_steps=int(merged["grad_accum_steps"]),
-        d_sae_multiplier=int(merged["d_sae_multiplier"]),
-        activation_fn=merged["activation_fn"],
-        sparsity=SparsityConfig(**merged["sparsity"]),
-        decoder=DecoderConfig(**merged["decoder"]),
-        optim=OptimConfig(**merged["optim"]),
-        interpret=InterpretConfig(**merged["interpret"]),
-    )
-
-    os.makedirs(cfg.run_dir, exist_ok=True)
-    with open(os.path.join(cfg.run_dir, "config_resolved.yaml"), "w", encoding="utf-8") as f:
-        yaml.safe_dump(merged, f, sort_keys=False)
-
-    return cfg
+    return config

@@ -21,7 +21,6 @@ def save_json(path: str, obj) -> None:
 
 
 def format_tokens_snippet(tokenizer, input_ids, center_idx: int, window: int) -> str:
-    # input_ids: 1D list/np/torch of token ids
     n = len(input_ids)
     lo = max(0, center_idx - window)
     hi = min(n, center_idx + window + 1)

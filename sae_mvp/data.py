@@ -9,8 +9,8 @@ from datasets import load_dataset
 
 @dataclass
 class Batch:
-    input_ids: torch.Tensor        # [B, T]
-    attention_mask: Optional[torch.Tensor]  # [B, T] or None
+    input_ids: torch.Tensor
+    attention_mask: Optional[torch.Tensor]
 
 
 class TokenStreamDataset(IterableDataset):
